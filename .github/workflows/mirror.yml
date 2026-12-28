@@ -14,12 +14,14 @@ concurrency:
 jobs:
   mirror:
     name: Mirror PyPI releases
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: main
           fetch-depth: 0
           persist-credentials: false
 
@@ -70,9 +72,13 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
+          mapfile -t tags < <(git tag -l 'v*' --sort=version:refname)
+          if [ "${#tags[@]}" -eq 0 ]; then
+            exit 0
+          fi
           existing=$(gh release list --limit 1000 --json tagName --jq '.[].tagName')
-          latest_tag=$(git tag -l 'v*' --sort=-version:refname | head -n 1)
-          while IFS= read -r tag; do
+          latest_tag="${tags[-1]}"
+          for tag in "${tags[@]}"; do
             [ -z "$tag" ] && continue
             if ! grep -Fxq "$tag" <<< "$existing"; then
               latest_flag=(--latest=false)
@@ -84,4 +90,4 @@ jobs:
                 --notes "See: https://github.com/bjoernaagaard/xpx/releases/tag/${tag}" \
                 "${latest_flag[@]}"
             fi
-          done < <(git tag -l 'v*' --sort=version:refname)
+          done
