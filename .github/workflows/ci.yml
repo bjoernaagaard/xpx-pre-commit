@@ -39,8 +39,9 @@ jobs:
         run: |
           set -euo pipefail
           export PATH="${RUNNER_TEMP}/no-rust-bin:${PATH}"
+          printf '[pip]\nonly-binary = ["xpx"]\n' > "${RUNNER_TEMP}/uv.toml"
           mkdir -p "${RUNNER_TEMP}/xpx-hook-smoke"
           git -C "${RUNNER_TEMP}/xpx-hook-smoke" init -q
           printf 'x = 1\n' > "${RUNNER_TEMP}/xpx-hook-smoke/clean.py"
           git -C "${RUNNER_TEMP}/xpx-hook-smoke" add clean.py
-          (cd "${RUNNER_TEMP}/xpx-hook-smoke" && UV_ONLY_BINARY=xpx uvx prek try-repo "$GITHUB_WORKSPACE" xpx-check --all-files)
+          (cd "${RUNNER_TEMP}/xpx-hook-smoke" && UV_CONFIG_FILE="${RUNNER_TEMP}/uv.toml" uvx prek try-repo "$GITHUB_WORKSPACE" xpx-check --all-files)

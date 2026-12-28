@@ -6,8 +6,9 @@
 # ///
 """Update xpx-pre-commit to new wheel-backed PyPI releases of xpx.
 
-Gap: No maintained GitHub Action atomically updates pyproject.toml and README.md
-and creates matching per-version git tags for each new PyPI release.
+Gap: `pre-commit/pre-commit-mirror-maker` only generates a single hook without the `xpx` alias,
+does not filter prerelease/postrelease/yanked/sdist-only PyPI releases, and does not sync
+`README.md` `rev` pins.
 Upstream: Modeled on https://github.com/astral-sh/ruff-pre-commit/blob/main/mirror.py
 """
 
@@ -63,7 +64,7 @@ def get_wheel_versions() -> list[Version]:
             parsed = Version(raw_version)
         except InvalidVersion:
             continue
-        if parsed.is_prerelease or parsed.is_devrelease:
+        if parsed.is_prerelease or parsed.is_devrelease or parsed.is_postrelease:
             continue
         has_wheel = any(
             f.get("packagetype") == "bdist_wheel" and not f.get("yanked", False)
@@ -97,8 +98,8 @@ def update_files(version: Version) -> tuple[str, ...]:
 
     readme_path = REPO_ROOT / "README.md"
     readme_old = readme_path.read_text(encoding="utf-8")
-    readme_new = re.sub(r"rev: v\d+\.\d+\.\d+", f"rev: v{version}", readme_old)
-    readme_new = re.sub(r'rev = "v\d+\.\d+\.\d+"', f'rev = "v{version}"', readme_new)
+    readme_new = re.sub(r"rev: v[^\s\"']+", f"rev: v{version}", readme_old)
+    readme_new = re.sub(r'rev = "v[^"]+"', f'rev = "v{version}"', readme_new)
     readme_path.write_text(readme_new, encoding="utf-8")
 
     return ("pyproject.toml", "README.md")

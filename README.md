@@ -27,7 +27,7 @@ repos:
         args: [--fix]
 ```
 
-To select specific packs or pin a configuration file (recommended for monorepos), pass CLI flags via `args`:
+To select specific packs or ignore rules, pass CLI flags via `args`:
 
 ```yaml
 repos:
@@ -35,7 +35,7 @@ repos:
     rev: v0.1.1
     hooks:
       - id: xpx-check
-        args: [--config, xpx.toml, "--select=pandas,numpy"]
+        args: ["--select=pandas,numpy"]
 ```
 
 ## Using `xpx` with `prek`
@@ -53,7 +53,7 @@ hooks = [
 
 ## Wheel-only installation
 
-`xpx` publishes prebuilt wheels for Linux (`x86_64` and `aarch64`, glibc and musl), macOS (`arm64` and `x86_64`), and Windows (`x86_64`). On unsupported platforms where no wheel is published, `pip`/`uv` may attempt to build the source distribution unless you enforce wheel-only installs via `PIP_ONLY_BINARY=xpx` or `UV_ONLY_BINARY=xpx`.
+`xpx` publishes prebuilt wheels for Linux (`x86_64` and `aarch64`, glibc and musl), macOS (`arm64` and `x86_64`), and Windows (`x86_64`). On unsupported platforms where no wheel is published, `pip`/`uv` may attempt to build the source distribution unless you enforce wheel-only installs via `PIP_ONLY_BINARY=xpx` (for `pre-commit` / `pip`) or a `uv.toml` with `[pip]` and `only-binary = ["xpx"]` (via `UV_CONFIG_FILE` for `prek` / `uv`).
 
 ## License
 
