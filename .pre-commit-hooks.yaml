@@ -1,0 +1,21 @@
+- id: xpx-check
+  name: xpx check
+  description: "Run 'xpx check' for fast native Python analysis"
+  entry: xpx check
+  language: python
+  types_or: [python, pyi]
+  args: []
+  require_serial: true
+  additional_dependencies: []
+  minimum_pre_commit_version: "2.9.2"
+
+- id: xpx
+  name: xpx (alias for xpx-check)
+  description: "Run 'xpx check' for fast native Python analysis"
+  entry: xpx check
+  language: python
+  types_or: [python, pyi]
+  args: []
+  require_serial: true
+  additional_dependencies: []
+  minimum_pre_commit_version: "2.9.2"

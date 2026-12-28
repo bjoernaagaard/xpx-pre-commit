@@ -1,0 +1,84 @@
+name: Mirror xpx releases
+
+on:
+  schedule:
+    - cron: "0 */4 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: mirror
+  cancel-in-progress: false
+
+jobs:
+  mirror:
+    name: Mirror PyPI releases
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: true
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7.6.0
+
+      - name: Configure git identity
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      - name: Sync new xpx PyPI releases
+        run: uv run --no-project mirror.py
+
+      - name: Check for new commits
+        id: check
+        run: |
+          set -euo pipefail
+          commits=$(git rev-list --reverse origin/main..HEAD)
+          if [ -z "$commits" ]; then
+            echo "No new xpx releases to mirror."
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "Found new mirrored releases."
+            : > "${RUNNER_TEMP}/new-tags.txt"
+            for sha in $commits; do
+              git tag --points-at "$sha" >> "${RUNNER_TEMP}/new-tags.txt"
+            done
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Smoke-test wheel-only install before pushing
+        if: steps.check.outputs.changed == 'true'
+        run: |
+          set -euo pipefail
+          uv venv .smoke-venv
+          uv pip install --python .smoke-venv --only-binary=xpx .
+          .smoke-venv/bin/xpx --version
+          rm -rf .smoke-venv
+
+      - name: Push commits and tags
+        if: steps.check.outputs.changed == 'true'
+        run: |
+          set -euo pipefail
+          git push origin HEAD:refs/heads/main
+          while IFS= read -r tag; do
+            [ -n "$tag" ] && git push origin "refs/tags/${tag}"
+          done < "${RUNNER_TEMP}/new-tags.txt"
+
+      - name: Create GitHub Releases for new tags
+        if: steps.check.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          while IFS= read -r tag; do
+            [ -z "$tag" ] && continue
+            gh release view "$tag" >/dev/null 2>&1 || gh release create "$tag" \
+              --title "$tag" \
+              --notes "See: https://github.com/bjoernaagaard/xpx/releases/tag/${tag}" \
+              --latest
+          done < "${RUNNER_TEMP}/new-tags.txt"

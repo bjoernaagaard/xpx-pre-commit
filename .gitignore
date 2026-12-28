@@ -1,0 +1,6 @@
+.venv/
+.smoke-venv/
+__pycache__/
+*.egg-info/
+build/
+dist/

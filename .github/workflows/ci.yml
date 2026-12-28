@@ -1,0 +1,46 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify-wheel-only:
+    name: Verify wheel-only pre-commit install
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7.6.0
+
+      - name: Verify wheel-only install without Rust
+        run: |
+          set -euo pipefail
+          # Shadow any preinstalled Rust toolchain on PATH so any attempt to compile fails immediately.
+          mkdir -p "${RUNNER_TEMP}/no-rust-bin"
+          for tool in cargo rustc rustup; do
+            printf '#!/bin/sh\necho "ERROR: %s must not be invoked for wheel-only install" >&2\nexit 127\n' "$tool" > "${RUNNER_TEMP}/no-rust-bin/${tool}"
+            chmod +x "${RUNNER_TEMP}/no-rust-bin/${tool}"
+          done
+          export PATH="${RUNNER_TEMP}/no-rust-bin:${PATH}"
+          uv venv .smoke-venv
+          uv pip install --python .smoke-venv --only-binary=xpx .
+          .smoke-venv/bin/xpx --version
+          rm -rf .smoke-venv
+
+      - name: Test hook end-to-end with prek
+        run: |
+          set -euo pipefail
+          export PATH="${RUNNER_TEMP}/no-rust-bin:${PATH}"
+          mkdir -p "${RUNNER_TEMP}/xpx-hook-smoke"
+          git -C "${RUNNER_TEMP}/xpx-hook-smoke" init -q
+          printf 'x = 1\n' > "${RUNNER_TEMP}/xpx-hook-smoke/clean.py"
+          git -C "${RUNNER_TEMP}/xpx-hook-smoke" add clean.py
+          (cd "${RUNNER_TEMP}/xpx-hook-smoke" && UV_ONLY_BINARY=xpx uvx prek try-repo "$GITHUB_WORKSPACE" xpx-check --all-files)
