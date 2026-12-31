@@ -11,7 +11,7 @@ Add the following to `.pre-commit-config.yaml`:
 ```yaml
 repos:
   - repo: https://github.com/bjoernaagaard/xpx-pre-commit
-    rev: v0.6.0
+    rev: v0.7.0
     hooks:
       - id: xpx-check
 ```
@@ -21,7 +21,7 @@ To apply safe autofixes automatically, pass `--fix`:
 ```yaml
 repos:
   - repo: https://github.com/bjoernaagaard/xpx-pre-commit
-    rev: v0.6.0
+    rev: v0.7.0
     hooks:
       - id: xpx-check
         args: [--fix]
@@ -32,7 +32,7 @@ To select specific packs or ignore rules, pass CLI flags via `args`:
 ```yaml
 repos:
   - repo: https://github.com/bjoernaagaard/xpx-pre-commit
-    rev: v0.6.0
+    rev: v0.7.0
     hooks:
       - id: xpx-check
         args: ["--select=pandas,numpy"]
@@ -45,7 +45,7 @@ If you use [prek](https://github.com/j178/prek) with `prek.toml`:
 ```toml
 [[repos]]
 repo = "https://github.com/bjoernaagaard/xpx-pre-commit"
-rev = "v0.6.0"
+rev = "v0.7.0"
 hooks = [
   { id = "xpx-check" },
 ]
